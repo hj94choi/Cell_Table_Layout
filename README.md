@@ -5,13 +5,21 @@ terminal cells once and use the same boundaries for formatting and parsing.
 
 ## Install
 
-Use Python 3.10 or later and Git. From a virtual environment run
+Use Python 3.10 or later in a virtual environment. For a version listed on
+[PyPI](https://pypi.org/project/cell-table-layout/), run
+
+```sh
+pip install cell-table-layout
+```
+
+To install directly from GitHub, including before the first PyPI release,
+use Git and run
 
 ```sh
 python -m pip install "git+https://github.com/hj94choi/Cell_Table_Layout.git@main"
 ```
 
-For reproducible builds replace `main` with a reviewed commit. From a checkout,
+For reproducible builds pin a published version or replace `main` with a reviewed commit. From a checkout,
 `python -m pip install .` works too. Installation pulls [wcwidth](https://wcwidth.readthedocs.io/en/latest/intro.html)
 0.9.6 for grapheme segmentation and cell measurement.
 

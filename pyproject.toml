@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cell-table-layout"
 dynamic = ["version"]
 description = "Parse and format fixed-width Unicode tables by terminal cell position"
+keywords = ["unicode", "fixed-width", "graphemes", "tables", "terminal"]
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -14,6 +15,7 @@ dependencies = ["wcwidth==0.9.6"]
 
 [project.urls]
 Repository = "https://github.com/hj94choi/Cell_Table_Layout"
+Issues = "https://github.com/hj94choi/Cell_Table_Layout/issues"
 
 [tool.setuptools]
 py-modules = ["cell_table_layout"]
