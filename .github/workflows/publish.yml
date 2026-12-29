@@ -1,0 +1,81 @@
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version to publish (leave blank for a build and test only)
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: pypi-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'hj94choi/Cell_Table_Layout' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build from a clean checkout and check both distributions
+        run: |
+          python -m pip install build==1.6.1 twine==7.0.0 setuptools==84.2.1
+          python -m build --no-isolation
+          python -m twine check --strict dist/*
+      - name: Test the installed wheel and check the requested version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python -m pip install dist/*.whl
+          python -I -m unittest discover -s tests -v
+          python -I - <<'PY'
+          from importlib.metadata import version
+          from pathlib import Path
+          import os
+          import cell_table_layout as layout
+
+          actual = version("cell-table-layout")
+          requested = os.environ["RELEASE_VERSION"]
+          if requested and requested != actual:
+              raise SystemExit(f"Requested version does not match {actual}")
+          if Path(layout.__file__).read_bytes() != Path("cell_table_layout.py").read_bytes():
+              raise SystemExit("Installed module differs from the reviewed source")
+          expected = {f"cell_table_layout-{actual}.tar.gz", f"cell_table_layout-{actual}-py3-none-any.whl"}
+          if {p.name for p in Path("dist").iterdir()} != expected:
+              raise SystemExit("Unexpected release files")
+          PY
+          sha256sum dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.version != ''
+        with:
+          name: dist-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: inputs.version != '' && github.ref == 'refs/heads/main' && github.repository == 'hj94choi/Cell_Table_Layout'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ github.run_attempt }}
+          path: dist/
+      - name: Publish the checked distributions with a short-lived identity
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
